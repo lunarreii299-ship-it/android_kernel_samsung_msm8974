@@ -1468,7 +1468,7 @@ static int max77803_muic_earjack_detect(struct max77803_muic_info *info, bool at
 {
 	dev_info(info->dev, "%s:EarJack attached= %d\n", __func__,attached);
 
-	if (info->init_detect_done == NOT_INIT) {
+	if (info->init_detect_done == MUIC_DET_NOT_INIT) {
 		return 0;
 	}
 
@@ -3016,7 +3016,7 @@ static int __devinit max77803_muic_probe(struct platform_device *pdev)
 #if defined(CONFIG_MUIC_DET_JACK)
 	info->eardetacted = false;
 	info->earkeypressed = false;
-	info->init_detect_done = NOT_INIT;
+	info->init_detect_done = MUIC_DET_NOT_INIT;
 	info->old_keycode = 0;
 	info->keycode = 0;
 #endif

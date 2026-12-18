@@ -446,7 +446,7 @@ enum {
 
 #if defined(CONFIG_MUIC_DET_JACK)
 enum {
-	NOT_INIT = 0,
+	MUIC_DET_NOT_INIT = 0,
 	INIT_START,
 	INIT_DONE,
 };
