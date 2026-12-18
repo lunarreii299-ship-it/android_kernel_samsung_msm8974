@@ -179,4 +179,16 @@ typedef enum
    0x10, MXT_REFERENCE_MODE = 0x11, MXT_CTE_MODE = 0x31
 } diagnostic_debug_command;
 
+
+/*
+ * Port note: Samsung's 3.4.0 cpufreq exposes set_freq_limit()/DVFS_TOUCH_ID, which the
+ * lineage-23.2-lolz kernel does not have. Stub it out (touch boost disabled) for now.
+ */
+#ifndef MIN_TOUCH_LIMIT
+#define MIN_TOUCH_LIMIT		1728000
+#define MIN_TOUCH_LIMIT_SECOND	1190400
+#define DVFS_TOUCH_ID		0x00000001
+static inline int set_freq_limit(unsigned long id, unsigned int freq) { return 0; }
+#endif
+
 #endif				/*  */
