@@ -8,7 +8,7 @@ on:
   push:
     branches: [montblanc-port]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -44,6 +44,28 @@ jobs:
           echo "=== context of each make failure ==="; grep -n "\*\*\* " /tmp/build.log | grep -v "^--$" | cut -c1-220 | head -80
           echo "=== tail ==="; tail -15 /tmp/build.log
           ls -la arch/arm/boot/zImage arch/arm/boot/*montblanc*.dtb 2>&1 | head
+      - name: Pack test recovery image (does not touch boot/system)
+        run: |
+          set -e
+          D=arch/arm/boot/dts/msm8974
+          mkdir -p /tmp/dtb
+          for r in 0 1 2 3 4 5; do
+            scripts/dtc/dtc -I dts -O dtb -o /tmp/dtb/r0$r.dtb $D/msm8974-sec-montblanc-r0$r.dts
+          done
+          python3 tools/montblanc/pack_test_image.py arch/arm/boot/zImage tools/montblanc/stock_recovery_ramdisk.gz /tmp/out \
+            /tmp/dtb/r00.dtb /tmp/dtb/r01.dtb /tmp/dtb/r02.dtb /tmp/dtb/r03.dtb /tmp/dtb/r04.dtb /tmp/dtb/r05.dtb
+          cp arch/arm/boot/zImage /tmp/out/zImage
+          cp /tmp/build.log /tmp/out/build.log
+          ls -la /tmp/out
+      - name: Publish release (downloadable from the Releases page)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=montblanc-test-${GITHUB_SHA::7}
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease \
+            --title "W2014 kernel test build ${GITHUB_SHA::7}" \
+            --notes "UNTESTED. recovery-montblanc-test.tar.md5 is for Odin (AP slot, Auto Reboot OFF); it replaces only the RECOVERY partition. Restore by flashing your TWRP/stock recovery again." \
+            /tmp/out/recovery-montblanc-test.tar.md5 /tmp/out/recovery.img /tmp/out/dt.img /tmp/out/zImage /tmp/out/build.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
