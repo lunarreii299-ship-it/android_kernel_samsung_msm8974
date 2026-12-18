@@ -41,7 +41,7 @@ jobs:
           make -j"$(nproc)" HOSTCFLAGS=-fcommon CONFIG_NO_ERROR_ON_MISMATCH=y zImage dtbs -k > /tmp/build.log 2>&1
           echo "exit: $?"
           echo "=== errors (first 60) ==="; grep -E "error:|Error [0-9]|undefined reference|No such file" /tmp/build.log | head -60
-          echo "=== context of each make failure ==="; grep -n -B4 "\*\*\* \[" /tmp/build.log | grep -v "^--$" | cut -c1-220 | head -80
+          echo "=== context of each make failure ==="; grep -n "\*\*\* " /tmp/build.log | grep -v "^--$" | cut -c1-220 | head -80
           echo "=== tail ==="; tail -15 /tmp/build.log
           ls -la arch/arm/boot/zImage arch/arm/boot/*montblanc*.dtb 2>&1 | head
       - uses: actions/upload-artifact@v4
