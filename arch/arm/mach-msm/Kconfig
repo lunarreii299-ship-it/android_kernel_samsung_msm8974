@@ -2332,6 +2332,23 @@ config MACH_N2_LTE
 	help
 	  Support for Samsung N2_LTE device.
 
+config SEC_MONTBLANC_PROJECT
+	default n
+	bool "Samsung MONTBLANC project"
+	help
+	  Support for Samsung MONTBLANC project.
+
+config MACH_MONTBLANC
+	default n
+	bool "Samsung model MONTBLANC"
+	select SEC_MONTBLANC_PROJECT
+	help
+	  Support for Samsung MONTBLANC device.
+
+config SEC_LOCALE_CHINA
+	default n
+	bool "Samsung model CHINA"
+
 config SEC_LT03_PROJECT
 	default n
 	bool "Samsung LT03 project"

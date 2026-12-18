@@ -215,6 +215,14 @@ config LCD_HMT
 	bool "Support LCD HMT"
 	default n
 
+config HBM_PSRE
+	bool "Support HBM_PSRE"
+	default n
+
+config GET_LCD_ID
+	bool "Support Get LCD ID"
+	default n
+
 config FB_MSM_MIPI_JDI_TFT_VIDEO_FULL_HD_PT_PANEL
 	bool "Support JDI TFT VIDEO FULL HD Panel"
 	select FB_MSM_MIPI_DSI

@@ -64,3 +64,5 @@ obj-$(CONFIG_KEYBOARD_CYPRESS_TOUCHKEY_C)	+= cypress_touchkey_c/
 obj-$(CONFIG_KEYBOARD_CYPRESS_TOUCHKEY_KS01)   += cypress_touchkey_ks01/
 obj-$(CONFIG_KEYBOARD_CYPRESS_TKEY_HL)    += cypress_touchkey_hl/
 obj-$(CONFIG_KEYBOARD_CYPRESS_TOUCHKEY_S3)	+= cypress_touchkey_s3/
+obj-$(CONFIG_KEYBOARD_MELFAS_TOUCHKEY)	+= melfas_touchkey/
+obj-$(CONFIG_INPUT_FLIP)	+= flip.o

@@ -11,3 +11,4 @@ obj-$(CONFIG_SENSORS_SSP_STM)	+= stm/
 endif
 obj-$(CONFIG_SENSORS_SSP_STM_32F)	+= stm32f/
 obj-$(CONFIG_SENSORS_SSP_STM_HESTIA)	+= stm_hestia/
+obj-$(CONFIG_SENSORS_SSP_STM_MONTBLANC)	+= stm_montblanc/

@@ -569,3 +569,11 @@ endif
 #   zreladdr-$(CONFIG_ARCH_MSMSAMARIUM)	:= 0x00008000
 #	dtb-$(CONFIG_ARCH_MSMSAMARIUM)	+= msmsamarium-sim.dtb
 #	dtb-$(CONFIG_ARCH_MSMSAMARIUM)	+= msmsamarium-rumi.dtb
+
+# SM-W2014 (montblanc): all six hardware revisions, bootloader picks one
+dtb-$(CONFIG_SEC_MONTBLANC_PROJECT)	+= msm8974-sec-montblanc-r00.dtb
+dtb-$(CONFIG_SEC_MONTBLANC_PROJECT)	+= msm8974-sec-montblanc-r01.dtb
+dtb-$(CONFIG_SEC_MONTBLANC_PROJECT)	+= msm8974-sec-montblanc-r02.dtb
+dtb-$(CONFIG_SEC_MONTBLANC_PROJECT)	+= msm8974-sec-montblanc-r03.dtb
+dtb-$(CONFIG_SEC_MONTBLANC_PROJECT)	+= msm8974-sec-montblanc-r04.dtb
+dtb-$(CONFIG_SEC_MONTBLANC_PROJECT)	+= msm8974-sec-montblanc-r05.dtb
