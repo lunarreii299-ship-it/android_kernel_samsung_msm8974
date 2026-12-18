@@ -121,6 +121,7 @@ bool early_boot_irqs_disabled __read_mostly;
 enum system_states system_state __read_mostly;
 EXPORT_SYMBOL(system_state);
 
+int recovery_mode;
 /*
  * Boot command-line arguments
  */
@@ -508,6 +509,7 @@ static int __init do_early_param(char *param, char *val)
 	        if ((strncmp(val, "1", 1) == 0)||(strncmp(val, "2", 1) == 0)) {
 				pr_info("Recovery Boot Mode \n");
 				boot_mode_recovery = 1;
+				recovery_mode = 1; /* used by the montblanc sensorhub driver */
 			}
 	}
 	return 0;

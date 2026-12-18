@@ -71,6 +71,8 @@ else ifeq ($(CONFIG_FB_MSM_MIPI_S6E8AA0A_720P_PT_PANEL),y)
 mdss-dsi-objs += logo.o mdss_samsung_dsi_panel.o smart_mtp_se6e8fa.o smart_mtp_se6e3fa.o
 else ifeq ($(CONFIG_FB_MSM_MIPI_JDI_TFT_VIDEO_FULL_HD_PT_PANEL),y)
 mdss-dsi-objs += logo.o mdss_jdi_dsi_panel.o
+else ifeq ($(CONFIG_FB_MSM_MIPI_SAMSUNG_OCTA_VIDEO_WVGA_S6E88A0_PT_PANEL),y)
+mdss-dsi-objs += logo.o mdss_samsung_dsi_panel.o smart_mtp_s6e88a0.o
 else ifeq ($(CONFIG_FB_MSM_MIPI_S6E88A0_QHD_VIDEO_PT_PANEL),y)
 mdss-dsi-objs += logo.o mdss_samsung_dsi_panel.o smart_mtp_se6e8fa.o smart_mtp_se6e3fa.o
 else ifeq ($(CONFIG_FB_MSM_MDSS_S6E8AA0A_HD_PANEL),y)
