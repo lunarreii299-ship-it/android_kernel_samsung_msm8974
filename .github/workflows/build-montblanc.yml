@@ -1,0 +1,57 @@
+name: Build SM-W2014 kernel (montblanc-port)
+on:
+  workflow_dispatch:
+    inputs:
+      toolchain:
+        description: "gcc toolchain: 4.9 (NDK r10e) or 4.7 (NDK r8e, same generation as Samsung's)"
+        default: "4.9"
+  push:
+    branches: [montblanc-port]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq bc bison flex libssl-dev lzop python3 pigz unzip
+      - name: Toolchain
+        run: |
+          cd /tmp
+          if [ "${{ inputs.toolchain || '4.9' }}" = "4.7" ]; then
+            curl -fsSL -o ndk.tar.bz2 https://dl.google.com/android/ndk/android-ndk-r8e-linux-x86_64.tar.bz2
+            tar -xjf ndk.tar.bz2 --wildcards 'android-ndk-r8e/toolchains/arm-linux-androideabi-4.7/prebuilt/linux-x86_64/*'
+            mv android-ndk-r8e/toolchains/arm-linux-androideabi-4.7/prebuilt/linux-x86_64 /tmp/toolchain
+          else
+            curl -fsSL -o ndk.zip https://dl.google.com/android/repository/android-ndk-r10e-linux-x86_64.zip
+            unzip -q ndk.zip 'android-ndk-r10e/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64/*'
+            mv android-ndk-r10e/toolchains/arm-linux-androideabi-4.9/prebuilt/linux-x86_64 /tmp/toolchain
+          fi
+          /tmp/toolchain/bin/arm-linux-androideabi-gcc --version | head -1
+      - name: Configure
+        run: |
+          export ARCH=arm CROSS_COMPILE=/tmp/toolchain/bin/arm-linux-androideabi-
+          make HOSTCFLAGS=-fcommon lineage_montblanc3gctc_defconfig
+          grep -E "^CONFIG_(MACH_MONTBLANC|DUAL_LCD|LOCALVERSION)=" .config
+      - name: Build zImage and dtbs
+        run: |
+          export ARCH=arm CROSS_COMPILE=/tmp/toolchain/bin/arm-linux-androideabi-
+          set +e
+          make -j"$(nproc)" HOSTCFLAGS=-fcommon CONFIG_NO_ERROR_ON_MISMATCH=y zImage dtbs -k > /tmp/build.log 2>&1
+          echo "exit: $?"
+          echo "=== errors (first 60) ==="; grep -E "error:|Error [0-9]|undefined reference|No such file" /tmp/build.log | head -60
+          echo "=== tail ==="; tail -15 /tmp/build.log
+          ls -la arch/arm/boot/zImage arch/arm/boot/*montblanc*.dtb 2>&1 | head
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: montblanc-build-log
+          path: /tmp/build.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: montblanc-kernel
+          path: |
+            arch/arm/boot/zImage
+            arch/arm/boot/*montblanc*.dtb
+          if-no-files-found: ignore
