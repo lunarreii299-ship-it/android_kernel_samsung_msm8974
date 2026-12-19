@@ -55,6 +55,7 @@ jobs:
           python3 tools/montblanc/pack_test_image.py arch/arm/boot/zImage tools/montblanc/stock_recovery_ramdisk.gz /tmp/out \
             /tmp/dtb/r00.dtb /tmp/dtb/r01.dtb /tmp/dtb/r02.dtb /tmp/dtb/r03.dtb /tmp/dtb/r04.dtb /tmp/dtb/r05.dtb
           cp arch/arm/boot/zImage /tmp/out/zImage
+          python3 tools/montblanc/pack_twrp_variants.py arch/arm/boot/zImage /tmp/out/dt.img /tmp/out
           cp /tmp/build.log /tmp/out/build.log
           ls -la /tmp/out
       - name: Publish release (downloadable from the Releases page)
@@ -64,8 +65,8 @@ jobs:
           TAG=montblanc-test-${GITHUB_SHA::7}
           gh release create "$TAG" --target "$GITHUB_SHA" --prerelease \
             --title "W2014 kernel test build ${GITHUB_SHA::7}" \
-            --notes "UNTESTED. recovery-montblanc-test.tar.md5 is for Odin (AP slot, Auto Reboot OFF); it replaces only the RECOVERY partition. Restore by flashing your TWRP/stock recovery again." \
-            /tmp/out/recovery-montblanc-test.tar.md5 /tmp/out/recovery.img /tmp/out/dt.img /tmp/out/zImage /tmp/out/build.log
+            --notes "UNTESTED. TWRP_W2014_A_newdt / B_stockdt .tar.md5 are for Odin (AP slot, Auto Reboot OFF); it replaces only the RECOVERY partition. Restore by flashing your TWRP/stock recovery again." \
+            /tmp/out/TWRP_W2014_A_newdt.tar.md5 /tmp/out/TWRP_W2014_B_stockdt.tar.md5 /tmp/out/recovery-montblanc-test.tar.md5 /tmp/out/recovery.img /tmp/out/dt.img /tmp/out/zImage /tmp/out/build.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
