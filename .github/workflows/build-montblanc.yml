@@ -58,15 +58,21 @@ jobs:
           python3 tools/montblanc/pack_twrp_variants.py arch/arm/boot/zImage /tmp/out/dt.img /tmp/out
           cp /tmp/build.log /tmp/out/build.log
           ls -la /tmp/out
-      - name: Publish release (downloadable from the Releases page)
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Minimal-peripheral kernel (second test image)
         run: |
-          TAG=montblanc-test-${GITHUB_SHA::7}
-          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease \
-            --title "W2014 kernel test build ${GITHUB_SHA::7}" \
-            --notes "UNTESTED. TWRP_W2014_A_newdt / B_stockdt .tar.md5 are for Odin (AP slot, Auto Reboot OFF); it replaces only the RECOVERY partition. Restore by flashing your TWRP/stock recovery again." \
-            /tmp/out/TWRP_W2014_A_newdt.tar.md5 /tmp/out/TWRP_W2014_B_stockdt.tar.md5 /tmp/out/recovery-montblanc-test.tar.md5 /tmp/out/dt.img /tmp/out/zImage /tmp/out/build.log
+          set -e
+          export ARCH=arm CROSS_COMPILE=/tmp/toolchain/bin/arm-linux-androideabi-
+          make HOSTCFLAGS=-fcommon lineage_montblanc3gctc_defconfig
+          tools/montblanc/min_config.sh
+          make HOSTCFLAGS=-fcommon olddefconfig
+          grep -E "^CONFIG_(MSMB_CAMERA|SENSORS_SSP|SEC_DEBUG|BT|MFD_MAX77803|USB_DWC3_MSM)=" .config || true
+          make -j"$(nproc)" HOSTCFLAGS=-fcommon CONFIG_NO_ERROR_ON_MISMATCH=y zImage > /tmp/build-min.log 2>&1 || { grep -E "error:|undefined reference" /tmp/build-min.log | head -30; exit 1; }
+          python3 tools/montblanc/pack_one.py arch/arm/boot/zImage tools/montblanc/dt_stock.img /tmp/out TWRP_W2014_M_minimal_stockdt
+          python3 tools/montblanc/pack_one.py arch/arm/boot/zImage /tmp/out/dt.img /tmp/out TWRP_W2014_M_minimal_newdt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packed
+          path: /tmp/out/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -79,3 +85,62 @@ jobs:
             arch/arm/boot/zImage
             arch/arm/boot/*montblanc*.dtb
           if-no-files-found: ignore
+  baseline:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq bc bison flex libssl-dev lzop python3 pigz unzip
+      - name: Samsung's own W2014 source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/src && cd /tmp/src
+          gh release download files -R lunarreii299-ship-it/montblanc-files -p 'SM-W2014_CHN_JB_Opensource.zip'
+          unzip -q SM-W2014_CHN_JB_Opensource.zip Kernel.tar.gz
+          mkdir kernel && tar -xzf Kernel.tar.gz -C kernel
+      - name: Toolchain (gcc 4.7)
+        run: |
+          cd /tmp
+          curl -fsSL -o ndk.tar.bz2 https://dl.google.com/android/ndk/android-ndk-r8e-linux-x86_64.tar.bz2
+          tar -xjf ndk.tar.bz2 --wildcards 'android-ndk-r8e/toolchains/arm-linux-androideabi-4.7/prebuilt/linux-x86_64/*'
+          mv android-ndk-r8e/toolchains/arm-linux-androideabi-4.7/prebuilt/linux-x86_64 /tmp/toolchain
+      - name: Build Samsung's kernel unchanged (only build-system fixes)
+        run: |
+          cd /tmp/src/kernel
+          printf '#!/bin/sh\nexec "$@"\n' > scripts/gcc-wrapper.py && chmod +x scripts/gcc-wrapper.py
+          sed -i 's/if (!defined(@val))/if (!@val)/' kernel/timeconst.pl
+          export ARCH=arm CROSS_COMPILE=/tmp/toolchain/bin/arm-linux-androideabi-
+          make HOSTCFLAGS=-fcommon msm8974_sec_defconfig VARIANT_DEFCONFIG=msm8974_sec_montblanc3g_ctc_defconfig SELINUX_DEFCONFIG=selinux_defconfig
+          make -j"$(nproc)" HOSTCFLAGS=-fcommon CONFIG_NO_ERROR_ON_MISMATCH=y zImage > /tmp/build-s.log 2>&1 || { grep -E "error|Error" /tmp/build-s.log | head -30; tail -15 /tmp/build-s.log; exit 1; }
+          ls -la arch/arm/boot/zImage
+      - name: Pack with the stock device tree and the working TWRP ramdisk
+        run: python3 tools/montblanc/pack_one.py /tmp/src/kernel/arch/arm/boot/zImage tools/montblanc/dt_stock.img /tmp/outS TWRP_W2014_S_samsung_source_stockdt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packed-baseline
+          path: /tmp/outS/
+  publish:
+    needs: [build, baseline]
+    if: ${{ always() && needs.build.result == 'success' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packed
+          path: /tmp/rel
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.baseline.result == 'success' }}
+        with:
+          name: packed-baseline
+          path: /tmp/rel
+      - name: Publish release (downloadable from the Releases page)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la /tmp/rel
+          TAG=montblanc-test-${GITHUB_SHA::7}
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "W2014 kernel test build ${GITHUB_SHA::7}" \
+            --notes "UNTESTED. .tar.md5 files are for Odin (AP slot, Auto Reboot OFF); each replaces only the RECOVERY partition. S = Samsung's own source (pipeline control), M = our kernel with peripherals off, A/B = full kernel (new / stock device tree)." \
+            /tmp/rel/*.tar.md5 /tmp/rel/dt.img /tmp/rel/zImage
