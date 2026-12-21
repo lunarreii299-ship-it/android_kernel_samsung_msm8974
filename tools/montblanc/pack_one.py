@@ -4,7 +4,7 @@ Uses the working TWRP ramdisk (recompressed harder if the image would not fit th
 import gzip, hashlib, os, subprocess, sys, tarfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pack_test_image as P
-P.CMDLINE = b"console=null androidboot.hardware=qcom user_debug=31 msm_rtb.filter=0x3F androidboot.selinux=permissive"
+P.CMDLINE = b"console=null androidboot.hardware=qcom user_debug=31 msm_rtb.filter=0x3F androidboot.selinux=permissive enforcing=0"
 here = os.path.dirname(os.path.abspath(__file__))
 zimage, dt, out, name = sys.argv[1:5]
 k, d = open(zimage, "rb").read(), open(dt, "rb").read()
