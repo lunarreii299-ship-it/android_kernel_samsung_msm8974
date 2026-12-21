@@ -85,54 +85,13 @@ jobs:
             arch/arm/boot/zImage
             arch/arm/boot/*montblanc*.dtb
           if-no-files-found: ignore
-  baseline:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq bc bison flex libssl-dev lzop python3 pigz unzip
-      - name: Samsung's own W2014 source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p /tmp/src && cd /tmp/src
-          gh release download files -R lunarreii299-ship-it/montblanc-files -p 'SM-W2014_CHN_JB_Opensource.zip'
-          unzip -q SM-W2014_CHN_JB_Opensource.zip Kernel.tar.gz
-          mkdir kernel && tar -xzf Kernel.tar.gz -C kernel
-      - name: Toolchain (gcc 4.7)
-        run: |
-          cd /tmp
-          curl -fsSL -o ndk.tar.bz2 https://dl.google.com/android/ndk/android-ndk-r8e-linux-x86_64.tar.bz2
-          tar -xjf ndk.tar.bz2 --wildcards 'android-ndk-r8e/toolchains/arm-linux-androideabi-4.7/prebuilt/linux-x86_64/*'
-          mv android-ndk-r8e/toolchains/arm-linux-androideabi-4.7/prebuilt/linux-x86_64 /tmp/toolchain
-      - name: Build Samsung's kernel unchanged (only build-system fixes)
-        run: |
-          cd /tmp/src/kernel
-          printf '#!/bin/sh\nexec "$@"\n' > scripts/gcc-wrapper.py && chmod +x scripts/gcc-wrapper.py
-          sed -i 's/if (!defined(@val))/if (!@val)/' kernel/timeconst.pl
-          export ARCH=arm CROSS_COMPILE=/tmp/toolchain/bin/arm-linux-androideabi-
-          make HOSTCFLAGS=-fcommon msm8974_sec_defconfig VARIANT_DEFCONFIG=msm8974_sec_montblanc3g_ctc_defconfig SELINUX_DEFCONFIG=selinux_defconfig
-          make -j"$(nproc)" HOSTCFLAGS=-fcommon CONFIG_NO_ERROR_ON_MISMATCH=y zImage > /tmp/build-s.log 2>&1 || { grep -E "error|Error" /tmp/build-s.log | head -30; tail -15 /tmp/build-s.log; exit 1; }
-          ls -la arch/arm/boot/zImage
-      - name: Pack with the stock device tree and the working TWRP ramdisk
-        run: python3 tools/montblanc/pack_one.py /tmp/src/kernel/arch/arm/boot/zImage tools/montblanc/dt_stock.img /tmp/outS TWRP_W2014_S_samsung_source_stockdt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: packed-baseline
-          path: /tmp/outS/
   publish:
-    needs: [build, baseline]
-    if: ${{ always() && needs.build.result == 'success' }}
+    needs: [build]
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: packed
-          path: /tmp/rel
-      - uses: actions/download-artifact@v4
-        if: ${{ needs.baseline.result == 'success' }}
-        with:
-          name: packed-baseline
           path: /tmp/rel
       - name: Publish release (downloadable from the Releases page)
         env:
